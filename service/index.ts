@@ -15,6 +15,9 @@ dotenv.config();
 const app = express();
 const PORT = process.env.PORT || 6004;
 
+// Enable trust proxy to fix the X-Forwarded-For issue (for apps behind reverse proxies)
+app.set('trust proxy', 1);
+
 // Create HTTP server
 const server = http.createServer(app);
 
@@ -42,6 +45,17 @@ io.on('connection', (socket) => {
 app.use(compression());
 app.use(helmet({
   crossOriginResourcePolicy: false, // Allow images to be displayed
+  contentSecurityPolicy: {
+    directives: {
+      defaultSrc: ["'self'"],
+      connectSrc: ["'self'", process.env.FRONTEND_URL || 'http://localhost:5173', 'ws://localhost:6004', 'wss://*'],
+      imgSrc: ["'self'", 'data:', 'blob:'],
+      scriptSrc: ["'self'", "'unsafe-inline'", "'unsafe-eval'"],
+      styleSrc: ["'self'", "'unsafe-inline'"],
+      fontSrc: ["'self'", 'data:'],
+      formAction: ["'self'"],
+    },
+  },
 }));
 app.use(cors({
   origin: process.env.FRONTEND_URL || 'http://localhost:5173',

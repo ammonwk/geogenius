@@ -15,8 +15,9 @@ interface RateLimitStatus {
   canGenerate: boolean;
 }
 
-// API endpoint
-const API_URL = 'http://localhost:6004/api';
+// API endpoint - determine if we're in production or development
+const isProduction = window.location.hostname !== 'localhost';
+const API_URL = isProduction ? '/api' : 'http://localhost:6004/api';
 
 function App() {
   const [uploadedImage, setUploadedImage] = useState<File | null>(null)
@@ -39,7 +40,9 @@ function App() {
 
   // Initialize Socket.IO connection
   useEffect(() => {
-    const socketIo = io('http://localhost:6004');
+    // In production, connect to the same host, in development use localhost with port
+    const socketUrl = isProduction ? window.location.origin : 'http://localhost:6004';
+    const socketIo = io(socketUrl);
     
     socketIo.on('connect', () => {
       console.log('Connected to Socket.IO server');
@@ -343,7 +346,7 @@ function App() {
 
                   {/* Right Part - This will wrap to a new line on small screens */}
                   <div className="w-full sm:w-auto text-right mt-1 sm:mt-0">
-                    <span>(OpenAI limits me to 5 images per minute.)</span>
+                    <span>(MVP: OpenAI limits me to 5 images per minute)</span>
                     {waitTimeRemaining > 0 && (
                       // Add a left margin if on the same line as OpenAI text (sm screens and up)
                       // It will naturally be on a new line (block behavior) if OpenAI text is too long or on xs screens
