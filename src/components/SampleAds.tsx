@@ -79,7 +79,7 @@ const SampleAds: React.FC<SampleAdsProps> = ({ onSelect }) => {
       
       <div className="mt-4 pt-4 border-t border-slate-200">
         <p className="text-xs text-slate-400 text-center">
-          Sample images are placeholders. Actual advertisement images will be uploaded in production.
+          Sample images are illustrative placeholders for this non-commercial hackathon demonstration, used under Fair Use principles.
         </p>
       </div>
     </div>

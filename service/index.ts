@@ -2,7 +2,6 @@ import express from 'express';
 import compression from 'compression';
 import helmet from 'helmet';
 import rateLimit from 'express-rate-limit';
-import cors from 'cors';
 import path from 'path';
 import http from 'http';
 import { Server } from 'socket.io';
@@ -24,7 +23,7 @@ const server = http.createServer(app);
 // Initialize Socket.IO
 const io = new Server(server, {
   cors: {
-    origin: process.env.FRONTEND_URL || 'http://localhost:5173',
+    origin: 'http://localhost:5173',
     methods: ['GET', 'POST'],
   },
 });
@@ -56,10 +55,6 @@ app.use(helmet({
       formAction: ["'self'"],
     },
   },
-}));
-app.use(cors({
-  origin: process.env.FRONTEND_URL || 'http://localhost:5173',
-  credentials: true,
 }));
 app.use(express.json());
 
