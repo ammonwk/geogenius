@@ -120,11 +120,21 @@ In your response, provide explicit instructions covering the following elements 
       progressCallback('Processing Gemini response...');
     }
 
-    // Extract response text
-    const responseText = generationResponse.text;
-    return responseText;
+    // Extract response text - ensure generationResponse has the expected structure
+    if (generationResponse && typeof generationResponse === 'object' && 'text' in generationResponse) {
+      const responseText = generationResponse.text;
+      // Ensure the response text is a string
+      if (typeof responseText === 'string') {
+        return responseText;
+      }
+      return String(responseText); // Convert to string if it's not already a string
+    } else {
+      throw new Error('Unexpected response format from Gemini API');
+    }
   } catch (error) {
     console.error('Error generating localization instructions:', error);
-    throw new Error(`Failed to generate localization instructions: ${error.message}`);
+    // Safely handle the error which could be of unknown type
+    const errorMessage = error instanceof Error ? error.message : String(error);
+    throw new Error(`Failed to generate localization instructions: ${errorMessage}`);
   }
 }

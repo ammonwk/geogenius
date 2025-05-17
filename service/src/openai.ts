@@ -53,7 +53,7 @@ export async function createLocalizedImage(
           ...formData.getHeaders(),
           'Authorization': `Bearer ${openaiApiKey}`,
         },
-        timeout: 60000, // 60 seconds timeout
+        timeout: 180000, // 60 seconds timeout
       }
     );
 
@@ -72,7 +72,19 @@ export async function createLocalizedImage(
     console.error('Error creating localized image:', error);
     
     // Extract more detailed error message if available
-    const errorMessage = error.response?.data?.error?.message || error.message;
+    let errorMessage = 'Unknown error';
+    if (error && typeof error === 'object') {
+      if ('response' in error && error.response && typeof error.response === 'object' &&
+          'data' in error.response && error.response.data && typeof error.response.data === 'object' &&
+          'error' in error.response.data && error.response.data.error && typeof error.response.data.error === 'object' &&
+          'message' in error.response.data.error && typeof error.response.data.error.message === 'string') {
+        errorMessage = error.response.data.error.message;
+      } else if ('message' in error && typeof error.message === 'string') {
+        errorMessage = error.message;
+      } else {
+        errorMessage = String(error);
+      }
+    }
     throw new Error(`Failed to create localized image: ${errorMessage}`);
   }
 }

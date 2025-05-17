@@ -108,7 +108,10 @@ function App() {
       const formData = new FormData()
       formData.append('image', uploadedImage)
       formData.append('countries', JSON.stringify(selectedCountries))
-      formData.append('socketId', socket.id)
+      // Ensure socket.id is defined before appending
+      if (socket && socket.id) {
+        formData.append('socketId', socket.id)
+      }
 
       // Send the request to the server
       const response = await axios.post(`${API_URL}/localize`, formData, {

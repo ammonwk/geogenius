@@ -1,10 +1,15 @@
-import { Router } from 'express';
+import { Router, Request } from 'express';
 import multer from 'multer';
 import { generateLocalizationInstructions } from './gemini';
 import { createLocalizedImage } from './openai';
 import { Server } from 'socket.io';
 import path from 'path';
 import fs from 'fs';
+
+// Define a custom request type that includes multer's file property
+interface MulterRequest extends Request {
+  file?: Express.Multer.File;
+}
 
 // Configure multer for file upload
 const storage = multer.memoryStorage();
@@ -29,7 +34,7 @@ if (!fs.existsSync(uploadsDir)) {
 }
 
 // API endpoint to localize advertisement
-router.post('/localize', upload.single('image'), async (req, res) => {
+router.post('/localize', upload.single('image'), async (req: MulterRequest, res) => {
   try {
     // Get the uploaded image and countries from the request
     const image = req.file;
@@ -96,7 +101,9 @@ router.post('/localize', upload.single('image'), async (req, res) => {
         }
       } catch (error) {
         console.error(`Error processing ${country}:`, error);
-        emitProgress(`Error during localization for ${country}: ${error.message}`);
+        // Safely handle the error which could be of unknown type
+        const errorMessage = error instanceof Error ? error.message : String(error);
+        emitProgress(`Error during localization for ${country}: ${errorMessage}`);
       }
     }
 
@@ -106,7 +113,9 @@ router.post('/localize', upload.single('image'), async (req, res) => {
     return res.json({ success: true, results });
   } catch (error) {
     console.error('Error in localization:', error);
-    return res.status(500).json({ error: 'Error during localization process', details: error.message });
+    // Safely handle the error which could be of unknown type
+    const errorMessage = error instanceof Error ? error.message : String(error);
+    return res.status(500).json({ error: 'Error during localization process', details: errorMessage });
   }
 });
 
