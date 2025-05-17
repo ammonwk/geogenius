@@ -1,0 +1,26 @@
+{
+  "compilerOptions": {
+    "target": "ES2016", // Node.js LTS compatibility
+    "module": "CommonJS", // Standard for Node.js/Express unless using ESM
+    "outDir": "./dist", // Output directory for compiled JS
+    "rootDir": ".", // Root directory containing source files (index.ts, src/)
+    "strict": true,
+    "esModuleInterop": true, // Allows default imports from commonjs modules
+    "skipLibCheck": true,
+    "forceConsistentCasingInFileNames": true,
+    "resolveJsonModule": true, // Allow importing JSON files
+    "moduleResolution": "node", // Use Node.js module resolution
+    "sourceMap": true, // Generate source maps for debugging
+    "baseUrl": ".", // Set base URL for path aliases if needed
+    "paths": { // Optional: Define path aliases for backend
+      "@/lib/*": ["src/lib/*"],
+      "@/controllers/*": ["src/controllers/*"],
+      "@/routes/*": ["src/routes/*"],
+      "@/services/*": ["src/services/*"],
+      "@/middleware/*": ["src/middleware/*"],
+      "@/utils/*": ["src/utils/*"]
+    }
+  },
+  "include": ["index.ts", "src/**/*.ts"], // Files to include in compilation
+  "exclude": ["node_modules", "dist"] // Folders to exclude
+}

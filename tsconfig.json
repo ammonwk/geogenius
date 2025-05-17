@@ -1,0 +1,33 @@
+{
+  "compilerOptions": {
+    "target": "ES2020", // Updated target
+    "useDefineForClassFields": true,
+    "lib": ["ES2020", "DOM", "DOM.Iterable"],
+    "module": "ESNext",
+    "skipLibCheck": true,
+
+    /* Bundler mode */
+    "moduleResolution": "bundler",
+    "allowImportingTsExtensions": true,
+    "resolveJsonModule": true,
+    "isolatedModules": true,
+    "noEmit": true,
+    "jsx": "react-jsx",
+
+    /* Linting */
+    "strict": true,
+    "noUnusedLocals": true,
+    "noUnusedParameters": true,
+    "noFallthroughCasesInSwitch": true,
+    "forceConsistentCasingInFileNames": true, // Added for consistency
+
+    /* Paths */
+    "baseUrl": ".",
+    "paths": {
+      // Updated paths alias
+      "@/*": ["src/*"]
+    }
+  },
+  "include": ["src", "tailwind.config.ts", "postcss.config.js"], // Include necessary config files
+  "references": [{ "path": "./tsconfig.node.json" }] // If using separate node config for Vite tooling
+}
