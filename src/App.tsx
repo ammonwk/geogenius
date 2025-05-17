@@ -7,6 +7,14 @@ import SampleAds from './components/SampleAds'
 import { io, Socket } from 'socket.io-client'
 import axios from 'axios'
 
+interface RateLimitStatus {
+  available: number;
+  used: number;
+  max: number;
+  waitTimeMs: number;
+  canGenerate: boolean;
+}
+
 // API endpoint
 const API_URL = 'http://localhost:6004/api';
 
@@ -20,6 +28,14 @@ function App() {
   const [socket, setSocket] = useState<Socket | null>(null)
   const [socketConnected, setSocketConnected] = useState(false)
   const [activeTab, setActiveTab] = useState<'upload' | 'samples'>('upload')
+  const [rateLimitStatus, setRateLimitStatus] = useState<RateLimitStatus>({
+    available: 5,
+    used: 0,
+    max: 5,
+    waitTimeMs: 0,
+    canGenerate: true
+  })
+  const [waitTimeRemaining, setWaitTimeRemaining] = useState<number>(0)
 
   // Initialize Socket.IO connection
   useEffect(() => {
@@ -29,6 +45,9 @@ function App() {
       console.log('Connected to Socket.IO server');
       setSocketConnected(true);
       setSocket(socketIo);
+      
+      // Fetch initial rate limit status
+      fetchRateLimitStatus();
     });
     
     socketIo.on('disconnect', () => {
@@ -57,9 +76,66 @@ function App() {
       });
     });
     
+    socketIo.on('error', (error: { country: string, error: string }) => {
+      setResults(prev => {
+        const updatedResults = [...prev];
+        const index = updatedResults.findIndex(r => r.country === error.country);
+        
+        if (index !== -1) {
+          updatedResults[index] = {
+            ...updatedResults[index],
+            status: 'error'
+          };
+        }
+        
+        return updatedResults;
+      });
+    });
+    
+    socketIo.on('rateLimitStatus', (status: RateLimitStatus) => {
+      setRateLimitStatus(status);
+      if (status.waitTimeMs > 0) {
+        setWaitTimeRemaining(Math.ceil(status.waitTimeMs / 1000));
+      }
+    });
+    
     return () => {
       socketIo.disconnect();
     };
+  }, []);
+  
+  // Countdown timer for rate limit wait time
+  useEffect(() => {
+    if (waitTimeRemaining <= 0) return;
+    
+    const timer = setInterval(() => {
+      setWaitTimeRemaining(prev => {
+        const newValue = prev - 1;
+        if (newValue <= 0) {
+          // If timer reaches zero, refresh the rate limit status
+          fetchRateLimitStatus();
+          return 0;
+        }
+        return newValue;
+      });
+    }, 1000);
+    
+    return () => clearInterval(timer);
+  }, [waitTimeRemaining]);
+  
+  // Fetch rate limit status from the API
+  const fetchRateLimitStatus = useCallback(async () => {
+    try {
+      const response = await axios.get(`${API_URL}/rate-limit-status`);
+      setRateLimitStatus(response.data);
+      if (response.data.waitTimeMs > 0) {
+        setWaitTimeRemaining(Math.ceil(response.data.waitTimeMs / 1000));
+      } else {
+        setWaitTimeRemaining(0);
+      }
+    } catch (error) {
+      console.error('Error fetching rate limit status:', error);
+    }
   }, []);
 
   const handleImageUpload = useCallback((file: File) => {
@@ -122,16 +198,36 @@ function App() {
 
       if (response.data.success) {
         setProgressMessages(prev => [...prev, 'All localizations completed successfully!'])
+        // Refresh rate limit status after successful generation
+        fetchRateLimitStatus()
       } else {
         throw new Error('Server reported an error')
       }
     } catch (error) {
       console.error('Error during localization:', error)
-      setProgressMessages(prev => [...prev, 'Error occurred during localization process.'])
+      
+      if (axios.isAxiosError(error) && error.response?.status === 429) {
+        // Handle rate limit exceeded error
+        const errorData = error.response.data
+        setProgressMessages(prev => [...prev, 
+          `Rate limit exceeded. Please wait ${Math.ceil(errorData.waitTimeMs/1000)} seconds.`,
+          `Available generations: ${errorData.availableGenerations}/${errorData.requiredGenerations} needed.`
+        ])
+        
+        // Update wait time and rate limit status
+        if (errorData.waitTimeMs) {
+          setWaitTimeRemaining(Math.ceil(errorData.waitTimeMs / 1000))
+        }
+        
+        // Refresh rate limit status
+        fetchRateLimitStatus()
+      } else {
+        setProgressMessages(prev => [...prev, 'Error occurred during localization process.'])
+      }
     } finally {
       setIsProcessing(false)
     }
-  }, [uploadedImage, selectedCountries, socket])
+  }, [uploadedImage, selectedCountries, socket, fetchRateLimitStatus])
 
   return (
     <div className="min-h-screen bg-gradient-to-br from-slate-50 via-white to-slate-50">
@@ -238,15 +334,33 @@ function App() {
                 onCountryChange={handleCountryChange}
               />
               
-              <div className="mt-6">
-                <button 
+              <div className="mt-4">
+                <div className="flex flex-wrap items-baseline justify-between text-sm text-slate-500 mb-2">
+                  {/* Left Part */}
+                  <span>
+                    Available generations: {rateLimitStatus.available}/{rateLimitStatus.max}
+                  </span>
+
+                  {/* Right Part - This will wrap to a new line on small screens */}
+                  <div className="w-full sm:w-auto text-right mt-1 sm:mt-0">
+                    <span>(OpenAI limits me to 5 images per minute.)</span>
+                    {waitTimeRemaining > 0 && (
+                      // Add a left margin if on the same line as OpenAI text (sm screens and up)
+                      // It will naturally be on a new line (block behavior) if OpenAI text is too long or on xs screens
+                      <span className="text-amber-600 sm:ml-2 block xs:inline"> {/* Adjusted for potentially needing its own line within the right block */}
+                        Next available in: {waitTimeRemaining}s
+                      </span>
+                    )}
+                  </div>
+                </div>
+                <button
                   className={`w-full py-3 px-4 rounded-lg font-medium text-white shadow-sm transition-all ${
-                    !uploadedImage || isProcessing || !socketConnected
+                    !uploadedImage || isProcessing || !socketConnected || !rateLimitStatus.canGenerate || rateLimitStatus.available < selectedCountries.length
                       ? 'bg-slate-300 cursor-not-allowed opacity-70'
                       : 'bg-teal-500 hover:bg-teal-600 transform hover:translate-y-[-1px] active:translate-y-[1px] hover:shadow'
                   }`}
                   onClick={handleLocalize}
-                  disabled={!uploadedImage || isProcessing || !socketConnected}
+                  disabled={!uploadedImage || isProcessing || !socketConnected || !rateLimitStatus.canGenerate || rateLimitStatus.available < selectedCountries.length}
                 >
                   {isProcessing 
                     ? (
@@ -260,9 +374,19 @@ function App() {
                     )
                     : !socketConnected 
                       ? 'Connecting to server...'
-                      : 'Localize Advertisement'
+                      : !rateLimitStatus.canGenerate
+                        ? `Rate limit reached (Wait ${waitTimeRemaining}s)`
+                        : rateLimitStatus.available < selectedCountries.length
+                          ? `Not enough generations (Need ${selectedCountries.length})`
+                          : 'Localize Advertisement'
                   }
                 </button>
+                {rateLimitStatus.available < selectedCountries.length && rateLimitStatus.available > 0 && !isProcessing && (
+                  <p className="mt-2 text-xs text-amber-600 text-center">
+                    You need {selectedCountries.length} generations but only have {rateLimitStatus.available} available.
+                    Try selecting fewer countries or wait for more capacity.
+                  </p>
+                )}
               </div>
             </div>
 
@@ -285,6 +409,11 @@ function App() {
                             Localized
                           </span>
                         )}
+                        {result.status === 'error' && (
+                          <span className="bg-red-50 text-red-600 text-xs py-0.5 px-2 rounded-full">
+                            Error
+                          </span>
+                        )}
                       </h3>
                     </div>
                     <div className="p-4">
@@ -305,6 +434,16 @@ function App() {
                               <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
                             </svg>
                             <p className="text-sm">Localizing for {country}...</p>
+                          </div>
+                        </div>
+                      ) : result.status === 'error' ? (
+                        <div className="flex items-center justify-center h-48 bg-red-50 rounded-lg border border-red-100">
+                          <div className="text-center text-red-500 px-4">
+                            <svg xmlns="http://www.w3.org/2000/svg" className="h-8 w-8 mx-auto mb-2" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z" />
+                            </svg>
+                            <p className="text-sm font-medium">Error generating image</p>
+                            <p className="text-xs mt-1">Please try again later</p>
                           </div>
                         </div>
                       ) : result.image ? (

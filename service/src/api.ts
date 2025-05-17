@@ -5,6 +5,7 @@ import { createLocalizedImage } from './openai';
 import { Server } from 'socket.io';
 import path from 'path';
 import fs from 'fs';
+import RateLimitService from './rateLimit';
 
 // Define a custom request type that includes multer's file property
 interface MulterRequest extends Request {
@@ -33,6 +34,12 @@ if (!fs.existsSync(uploadsDir)) {
   fs.mkdirSync(uploadsDir, { recursive: true });
 }
 
+// Add a rate limit status endpoint
+router.get('/rate-limit-status', (req, res) => {
+  const rateLimitService = RateLimitService.getInstance();
+  return res.json(rateLimitService.getStatus());
+});
+
 // API endpoint to localize advertisement
 router.post('/localize', upload.single('image'), async (req: MulterRequest, res) => {
   try {
@@ -51,6 +58,27 @@ router.post('/localize', upload.single('image'), async (req: MulterRequest, res)
     const countries = JSON.parse(countriesJson);
     const socketId = req.body.socketId;
 
+    // Check rate limits
+    const rateLimitService = RateLimitService.getInstance();
+    const requiredGenerations = countries.length;
+
+    if (!rateLimitService.canMakeGenerations(requiredGenerations)) {
+      const waitTimeMs = rateLimitService.getWaitTimeMs(requiredGenerations);
+      const waitTimeSeconds = Math.ceil(waitTimeMs / 1000);
+      const availableGenerations = rateLimitService.getAvailableGenerations();
+      
+      return res.status(429).json({ 
+        error: 'Rate limit exceeded', 
+        waitTimeMs,
+        waitTimeSeconds,
+        availableGenerations,
+        requiredGenerations
+      });
+    }
+
+    // Reserve the generation slots
+    rateLimitService.recordGenerations(requiredGenerations);
+
     // Send initial progress update
     const emitProgress = (message: string) => {
       if (socketId && io) {
@@ -58,13 +86,21 @@ router.post('/localize', upload.single('image'), async (req: MulterRequest, res)
       }
     };
 
+    // Send rate limit status update
+    const emitRateLimitStatus = () => {
+      if (socketId && io) {
+        io.to(socketId).emit('rateLimitStatus', rateLimitService.getStatus());
+      }
+    };
+
     emitProgress('Starting localization process...');
+    emitRateLimitStatus();
     
     // Create an array to store localized images
     const results: Array<{ country: string, image: string }> = [];
 
-    // Process each country
-    for (const country of countries) {
+    // Process each country in parallel using Promise.all
+    const processingPromises = countries.map(async (country: string) => {
       try {
         emitProgress(`Starting localization for ${country}...`);
         
@@ -84,30 +120,50 @@ router.post('/localize', upload.single('image'), async (req: MulterRequest, res)
           (message) => emitProgress(`${country}: ${message}`)
         );
         
-        // Add the result
-        results.push({
+        // Create result object
+        const result = {
           country,
           image: `data:image/png;base64,${localizedImage}`
-        });
+        };
+        
+        // Add to results array
+        results.push(result);
         
         emitProgress(`Completed localization for ${country}`);
         
         // Send partial results if using socket.io
         if (socketId && io) {
-          io.to(socketId).emit('result', {
-            country,
-            image: `data:image/png;base64,${localizedImage}`
-          });
+          io.to(socketId).emit('result', result);
         }
+        
+        return result;
       } catch (error) {
         console.error(`Error processing ${country}:`, error);
         // Safely handle the error which could be of unknown type
         const errorMessage = error instanceof Error ? error.message : String(error);
         emitProgress(`Error during localization for ${country}: ${errorMessage}`);
+        
+        // Send error result
+        const errorResult = {
+          country,
+          error: errorMessage,
+          status: 'error'
+        };
+        
+        if (socketId && io) {
+          io.to(socketId).emit('error', errorResult);
+        }
+        
+        // Re-throw to be caught by Promise.all
+        throw error;
       }
-    }
+    });
+
+    // Wait for all countries to process, catching any errors
+    await Promise.allSettled(processingPromises);
 
     emitProgress('All localizations completed');
+    emitRateLimitStatus();
     
     // Return the results as JSON
     return res.json({ success: true, results });
