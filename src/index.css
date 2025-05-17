@@ -8,22 +8,36 @@
     scroll-behavior: smooth;
   }
 
+  /* Set the teal color for TailwindCSS */
+  :root {
+    --color-teal-50: #f0fdfa;
+    --color-teal-100: #ccfbf1;
+    --color-teal-200: #99f6e4;
+    --color-teal-300: #5eead4;
+    --color-teal-400: #2dd4bf;
+    --color-teal-500: #00BFA5; /* Our primary brand color */
+    --color-teal-600: #0d9488;
+    --color-teal-700: #0f766e;
+    --color-teal-800: #115e59;
+    --color-teal-900: #134e4a;
+  }
+
   /* Custom scrollbar styling */
   ::-webkit-scrollbar {
-    width: 8px;
-    height: 8px;
+    width: 6px;
+    height: 6px;
   }
 
   ::-webkit-scrollbar-track {
-    @apply bg-gray-50;
+    @apply bg-slate-50;
   }
 
   ::-webkit-scrollbar-thumb {
-    @apply bg-gray-300 rounded-full;
+    @apply bg-slate-200 rounded-full;
   }
 
   ::-webkit-scrollbar-thumb:hover {
-    @apply bg-gray-400;
+    @apply bg-teal-200;
   }
 }
 
@@ -34,9 +48,14 @@
     animation: gradient-animation 15s ease infinite;
   }
 
+  /* Subtle hover transitions */
+  .hover-lift {
+    @apply transition-all duration-300 transform hover:-translate-y-1 hover:shadow-md;
+  }
+
   /* Button hover effects */
   .btn-hover-effect {
-    @apply transition-all duration-300 transform hover:scale-105 active:scale-95;
+    @apply transition-all duration-300 transform hover:scale-[1.02] active:scale-[0.98] hover:shadow-md;
   }
 
   /* Card hover effects */
@@ -44,17 +63,17 @@
     @apply transition-all duration-300 hover:shadow-md;
   }
 
-  /* Badge styles */
+  /* Badge styles with teal */
   .badge {
     @apply inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium;
   }
 
-  .badge-blue {
-    @apply bg-blue-100 text-blue-800;
+  .badge-teal {
+    @apply bg-teal-100 text-teal-800;
   }
 
-  .badge-indigo {
-    @apply bg-indigo-100 text-indigo-800;
+  .badge-blue {
+    @apply bg-blue-100 text-blue-800;
   }
 
   .badge-green {
@@ -71,7 +90,7 @@
 
   /* Input styles */
   .form-input {
-    @apply block w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-indigo-500 focus:border-indigo-500 sm:text-sm;
+    @apply block w-full px-3 py-2 border border-slate-200 rounded-lg shadow-sm focus:outline-none focus:ring-2 focus:ring-teal-500 focus:border-teal-500 sm:text-sm;
   }
 }
 
@@ -138,16 +157,44 @@
   }
 }
 
-/* Pulse Animation */
-.pulse {
-  animation: pulse 2s cubic-bezier(0.4, 0, 0.6, 1) infinite;
+/* Pulse Animation for subtle highlights */
+.animate-pulse-subtle {
+  animation: pulse-subtle 2s cubic-bezier(0.4, 0, 0.6, 1) infinite;
 }
 
-@keyframes pulse {
+@keyframes pulse-subtle {
   0%, 100% {
     opacity: 1;
   }
   50% {
-    opacity: .5;
+    opacity: 0.85;
+  }
+}
+
+/* Extend tailwind with a nice teal gradient */
+.bg-gradient-teal {
+  background: linear-gradient(135deg, var(--color-teal-500), var(--color-teal-600));
+}
+
+/* Text gradient for headings */
+.text-gradient-teal {
+  background: linear-gradient(90deg, var(--color-teal-500), var(--color-teal-400));
+  -webkit-background-clip: text;
+  background-clip: text;
+  -webkit-text-fill-color: transparent;
+  color: transparent;
+}
+
+/* Highlight animation for key elements */
+.highlight-pulse {
+  animation: highlight-pulse 2s ease infinite;
+}
+
+@keyframes highlight-pulse {
+  0%, 100% {
+    box-shadow: 0 0 0 0 rgba(0, 191, 165, 0.4);
+  }
+  50% {
+    box-shadow: 0 0 0 0.5rem rgba(0, 191, 165, 0);
   }
 }
