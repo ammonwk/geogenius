@@ -69,3 +69,7 @@ compile_dir.py
 compiled_output.md
 generate_project.py
 project_structure.md
+
+# Claude Code related files
+.claude/
+instructions.md

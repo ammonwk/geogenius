@@ -3,8 +3,10 @@ import compression from 'compression';
 import helmet from 'helmet';
 import rateLimit from 'express-rate-limit';
 import cors from 'cors';
-import crypto from 'crypto';
 import path from 'path';
+import http from 'http';
+import { Server } from 'socket.io';
+import apiRouter, { setSocketIO } from './src/api';
 
 // Load environment variables
 import dotenv from 'dotenv';
@@ -13,10 +15,38 @@ dotenv.config();
 const app = express();
 const PORT = process.env.PORT || 6004;
 
+// Create HTTP server
+const server = http.createServer(app);
+
+// Initialize Socket.IO
+const io = new Server(server, {
+  cors: {
+    origin: process.env.FRONTEND_URL || 'http://localhost:5173',
+    methods: ['GET', 'POST'],
+  },
+});
+
+// Pass Socket.IO to the API router
+setSocketIO(io);
+
+// Set up Socket.IO connection
+io.on('connection', (socket) => {
+  console.log('A client connected:', socket.id);
+  
+  socket.on('disconnect', () => {
+    console.log('Client disconnected:', socket.id);
+  });
+});
+
 // Middleware
 app.use(compression());
-app.use(helmet());
-app.use(cors());
+app.use(helmet({
+  crossOriginResourcePolicy: false, // Allow images to be displayed
+}));
+app.use(cors({
+  origin: process.env.FRONTEND_URL || 'http://localhost:5173',
+  credentials: true,
+}));
 app.use(express.json());
 
 // Rate limiting
@@ -26,14 +56,17 @@ const limiter = rateLimit({
 });
 app.use(limiter);
 
-// Static files - serving the frontend build
-const staticFilesPath = path.join(__dirname, 'public');
-app.use(express.static(staticFilesPath));
-
 // API routes
+app.use('/api', apiRouter);
+
+// Health check endpoint
 app.get('/api/health', (req, res) => {
   res.json({ status: 'OK', timestamp: new Date().toISOString() });
 });
+
+// Static files - serving the frontend build
+const staticFilesPath = path.join(__dirname, 'public');
+app.use(express.static(staticFilesPath));
 
 // Handle all other requests by serving the frontend
 app.get('*', (req, res) => {
@@ -41,6 +74,6 @@ app.get('*', (req, res) => {
 });
 
 // Start server
-app.listen(PORT, () => {
+server.listen(PORT, () => {
   console.log(`Server running on port ${PORT}`);
 });
