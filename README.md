@@ -2,32 +2,38 @@
 
 GeoGenius is a web-based advertisement localization tool that uses AI to create hyper-local variations of your advertisements. It integrates local humor, cultural references, and regional adaptations to make your ads resonate better with specific audiences around the world.
 
+## 🚀 Live Demo
+
+**Check out GeoGenius in action: [https://prova-hackathon.ammonkunzler.com/](https://prova-hackathon.ammonkunzler.com/)**
+
+## ✨ Tech Stack
+
+**Frontend:**
+
+[![React](https://img.shields.io/badge/React-19.1.0-%2361DAFB?style=for-the-badge&logo=react&logoColor=white)](https://reactjs.org/)
+[![TypeScript](https://img.shields.io/badge/TypeScript-5.8.3-%233178C6?style=for-the-badge&logo=typescript&logoColor=white)](https://www.typescriptlang.org/)
+[![Tailwind CSS](https://img.shields.io/badge/Tailwind_CSS-3.4-%2338B2AC?style=for-the-badge&logo=tailwind-css&logoColor=white)](https://tailwindcss.com/)
+[![Vite](https://img.shields.io/badge/Vite-6.3.5-%23646CFF?style=for-the-badge&logo=vite&logoColor=white)](https://vitejs.dev/)
+[![Axios](https://img.shields.io/badge/Axios-1.9.0-blue?style=for-the-badge&logo=axios)](https://axios-http.com/)
+[![Socket.IO Client](https://img.shields.io/badge/Socket.IO_Client-4.8.1-grey?style=for-the-badge&logo=socket.io&logoColor=white)](https://socket.io/)
+
+**Backend:**
+
+[![Node.js](https://img.shields.io/badge/Node.js-18+-success?style=for-the-badge&logo=node.js&logoColor=white)](https://nodejs.org/)
+[![Express.js](https://img.shields.io/badge/Express.js-4.18.2-%23000000?style=for-the-badge&logo=express&logoColor=white)](https://expressjs.com/)
+[![TypeScript](https://img.shields.io/badge/TypeScript-5.0.4-%233178C6?style=for-the-badge&logo=typescript&logoColor=white)](https://www.typescriptlang.org/)
+[![Socket.IO](https://img.shields.io/badge/Socket.IO-4.8.1-grey?style=for-the-badge&logo=socket.io&logoColor=white)](https://socket.io/)
+[![Google Gemini AI](https://img.shields.io/badge/Google_Gemini_AI-blueviolet?style=for-the-badge&logo=google-gemini&logoColor=white)](https://ai.google.dev/)
+[![OpenAI API](https://img.shields.io/badge/OpenAI_API-black?style=for-the-badge&logo=openai&logoColor=white)](https://openai.com/developers/)
+
 ## Features
 
 - Upload advertisements through drag-and-drop, copy-paste, or file selection
 - Target up to three different countries simultaneously
 - AI-generated localization instructions using Google's Gemini AI
-- Image editing using OpenAI's gpt-image-1 model
+- Image editing using OpenAI's gpt-image-1 model (conceptual - actual model may vary based on API availability for image editing tasks)
 - Real-time progress updates
 - Interactive results display with full-size preview
-
-## Technologies Used
-
-### Frontend
-- React 19
-- TypeScript
-- Tailwind CSS
-- React Dropzone for file uploads
-- Axios for HTTP requests
-- Socket.IO for real-time updates
-
-### Backend
-- Express.js 
-- Node.js
-- Google Gemini AI API for generating localization instructions
-- OpenAI API for image editing
-- Socket.IO for real-time communication
-- Multer for file uploads
 
 ## Setup Instructions
 
@@ -47,6 +53,7 @@ GeoGenius is a web-based advertisement localization tool that uses AI to create 
 
 2. Install frontend dependencies:
    ```bash
+   # In the root directory (geogenius)
    npm install
    ```
 
@@ -62,10 +69,10 @@ GeoGenius is a web-based advertisement localization tool that uses AI to create 
    # API Keys
    GEMINI_API_KEY=your_gemini_api_key_here
    OPENAI_API_KEY=your_openai_api_key_here
-   
+
    # Frontend URL (for CORS)
    FRONTEND_URL=http://localhost:5173
-   
+
    # Server port
    PORT=6004
    ```
@@ -78,7 +85,7 @@ GeoGenius is a web-based advertisement localization tool that uses AI to create 
    npm run dev
    ```
 
-2. In a separate terminal, start the frontend development server:
+2. In a separate terminal, start the frontend development server (from the root `geogenius` directory):
    ```bash
    npm run dev
    ```
@@ -96,7 +103,7 @@ GeoGenius is a web-based advertisement localization tool that uses AI to create 
 4. **Behind the Scenes**:
    - The image and country selections are sent to the backend
    - For each country, Google's Gemini AI analyzes the image and generates detailed localization instructions
-   - These instructions are sent to OpenAI's image editing API to create localized versions
+   - These instructions are then conceptually used to guide an image editing process with an OpenAI image model (e.g., DALL·E API for generation based on prompts, or a future image editing model if specified).
    - Real-time progress updates are shown during the process
 
 5. **View Results**: The localized advertisements are displayed for each country with the option to view them full-size.
@@ -107,18 +114,18 @@ GeoGenius is a web-based advertisement localization tool that uses AI to create 
 1. Go to https://ai.google.dev/
 2. Create or sign in to your Google account
 3. Navigate to the API section and generate an API key
-4. Copy the key to your `.env` file
+4. Copy the key to your `.env` file in the `service` directory.
 
 ### OpenAI API
 1. Go to https://platform.openai.com/
 2. Create or sign in to your OpenAI account
 3. Navigate to the API keys section and create a new secret key
-4. Copy the key to your `.env` file
+4. Copy the key to your `.env` file in the `service` directory.
 
 ## Deployment
 
 ### Frontend Deployment
-The frontend can be built for production using:
+The frontend can be built for production using (from the root `geogenius` directory):
 ```bash
 npm run build
 ```
@@ -143,10 +150,11 @@ Remember to set the environment variables in your production environment.
 
 ## License
 
-This project is licensed under the MIT License - see the LICENSE file for details.
+Copyright © 2025 Ammon Kunzler. All Rights Reserved.
 
 ## Acknowledgements
 
 - Google Gemini AI for text analysis and instruction generation
 - OpenAI for image editing capabilities
 - React and Tailwind CSS for the frontend framework and styling
+- The creators of all the open-source libraries and tools used in this project.

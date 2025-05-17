@@ -23,7 +23,7 @@ const API_URL = isProduction ? '/api' : 'http://localhost:6004/api';
 function App() {
   const [uploadedImage, setUploadedImage] = useState<File | null>(null)
   const [imagePreview, setImagePreview] = useState<string | null>(null)
-  const [selectedCountries, setSelectedCountries] = useState(['Colombia', 'England', 'Nigeria'])
+  const [selectedCountries, setSelectedCountries] = useState(['France', 'Brazil', 'Japan'])
   const [isProcessing, setIsProcessing] = useState(false)
   const [results, setResults] = useState<{ country: string, image: string, status: string }[]>([])
   const [progressMessages, setProgressMessages] = useState<string[]>([])
@@ -38,6 +38,8 @@ function App() {
     canGenerate: true
   })
   const [waitTimeRemaining, setWaitTimeRemaining] = useState<number>(0)
+  const [modalVisible, setModalVisible] = useState(false)
+  const [modalImage, setModalImage] = useState<{src: string, country: string} | null>(null)
 
   // Initialize Socket.IO connection
   useEffect(() => {
@@ -238,7 +240,7 @@ function App() {
         // Refresh rate limit status
         fetchRateLimitStatus()
       } else if (axios.isAxiosError(error)) {
-        const errorMessage = 'Error occurred during localization process. Max file size is 10MB. Please try again.';
+        const errorMessage = 'An error may have occurred during the localization process...';
         setProgressMessages(prev => [...prev, errorMessage]);
         toast.error(errorMessage);
         
@@ -251,6 +253,12 @@ function App() {
       setIsProcessing(false)
     }
   }, [uploadedImage, selectedCountries, socket, fetchRateLimitStatus])
+
+  // Function to close the modal
+  const closeModal = useCallback(() => {
+    setModalVisible(false);
+    setModalImage(null);
+  }, []);
 
   return (
     <div className="min-h-screen bg-gradient-to-br from-slate-50 via-white to-slate-50">
@@ -484,15 +492,19 @@ function App() {
                           </div>
                         </div>
                       ) : result.image ? (
-                        <div className="relative group">
+                        <div className="relative group"
+                          onClick={() => {
+                            setModalImage({ src: result.image, country });
+                            setModalVisible(true);
+                          }}
+                        >
                           <img 
                             src={result.image} 
                             alt={`Localized ad for ${country}`} 
                             className="w-full h-auto rounded-lg shadow-sm group-hover:opacity-95 transition-all cursor-pointer"
-                            onClick={() => window.open(result.image, '_blank')}
                           />
                           <div className="absolute inset-0 flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity">
-                            <div className="bg-black bg-opacity-60 rounded-lg px-3 py-2 text-white text-sm">
+                            <div className="bg-black bg-opacity-60 rounded-lg px-3 py-2 text-white text-sm pointer-events-none">
                               Click to view full size
                             </div>
                           </div>
@@ -538,6 +550,34 @@ function App() {
           </div>
         </div>
       </footer>
+
+      {/* Image Modal */}
+      {modalVisible && modalImage && (
+        <div 
+          className="fixed inset-0 bg-black bg-opacity-80 z-50 flex items-center justify-center p-4"
+          onClick={closeModal}
+        >
+          <div className="relative max-w-4xl max-h-[90vh] overflow-hidden">
+            <button 
+              className="absolute top-4 right-4 text-white bg-black bg-opacity-50 rounded-full p-2 hover:bg-opacity-70 transition-all"
+              onClick={closeModal}
+            >
+              <svg xmlns="http://www.w3.org/2000/svg" className="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
+              </svg>
+            </button>
+            <img 
+              src={modalImage.src} 
+              alt={`Localized ad for ${modalImage.country}`}
+              className="max-h-[85vh] max-w-full object-contain rounded shadow-xl"
+              onClick={(e) => e.stopPropagation()}
+            />
+            <div className="absolute bottom-0 left-0 right-0 bg-black bg-opacity-70 text-white p-4 text-center">
+              <h3 className="text-lg font-medium">Localized Ad for {modalImage.country}</h3>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   )
 }

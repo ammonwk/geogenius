@@ -1,5 +1,6 @@
 import React, { useCallback, useState } from 'react'
 import { useDropzone } from 'react-dropzone'
+import toast from 'react-hot-toast'
 
 interface ImageUploaderProps {
   onImageUpload: (file: File | null) => void
@@ -9,9 +10,26 @@ interface ImageUploaderProps {
 const ImageUploader: React.FC<ImageUploaderProps> = ({ onImageUpload, imagePreview }) => {
   const [isDragging, setIsDragging] = useState(false)
 
+  // 10 MB in bytes
+  const MAX_FILE_SIZE = 10 * 1024 * 1024;
+
   const onDrop = useCallback((acceptedFiles: File[]) => {
     if (acceptedFiles && acceptedFiles.length > 0) {
-      onImageUpload(acceptedFiles[0])
+      const file = acceptedFiles[0];
+      
+      if (file.size > MAX_FILE_SIZE) {
+        toast.error('File size exceeds 10MB limit. Please choose a smaller file.', {
+          style: {
+            background: '#FEF2F2',
+            color: '#B91C1C',
+            border: '1px solid #FEE2E2'
+          },
+          duration: 4000
+        });
+        return;
+      }
+      
+      onImageUpload(file);
     }
   }, [onImageUpload])
 
@@ -21,10 +39,29 @@ const ImageUploader: React.FC<ImageUploaderProps> = ({ onImageUpload, imagePrevi
       'image/*': ['.jpeg', '.jpg', '.png', '.gif', '.webp']
     },
     multiple: false,
+    maxSize: MAX_FILE_SIZE,
     onDragEnter: () => setIsDragging(true),
     onDragLeave: () => setIsDragging(false),
     onDropAccepted: () => setIsDragging(false),
-    onDropRejected: () => setIsDragging(false)
+    onDropRejected: (fileRejections) => {
+      setIsDragging(false);
+      
+      // Check if rejection was due to file size
+      const sizeError = fileRejections.some(rejection => 
+        rejection.errors.some(error => error.code === 'file-too-large')
+      );
+      
+      if (sizeError) {
+        toast.error('File size exceeds 10MB limit. Please choose a smaller file.', {
+          style: {
+            background: '#FEF2F2',
+            color: '#B91C1C',
+            border: '1px solid #FEE2E2'
+          },
+          duration: 4000
+        });
+      }
+    }
   })
 
   // Handle paste event
@@ -34,12 +71,25 @@ const ImageUploader: React.FC<ImageUploaderProps> = ({ onImageUpload, imagePrevi
       if (items[i].type.indexOf('image') !== -1) {
         const file = items[i].getAsFile()
         if (file) {
-          onImageUpload(file)
+          // Check file size
+          if (file.size > MAX_FILE_SIZE) {
+            toast.error('Pasted image exceeds 10MB limit. Please use a smaller image.', {
+              style: {
+                background: '#FEF2F2',
+                color: '#B91C1C',
+                border: '1px solid #FEE2E2'
+              },
+              duration: 4000
+            });
+            return;
+          }
+          
+          onImageUpload(file);
         }
         break
       }
     }
-  }, [onImageUpload])
+  }, [onImageUpload, MAX_FILE_SIZE])
 
   return (
     <div 
