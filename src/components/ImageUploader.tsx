@@ -2,7 +2,7 @@ import React, { useCallback, useState } from 'react'
 import { useDropzone } from 'react-dropzone'
 
 interface ImageUploaderProps {
-  onImageUpload: (file: File) => void
+  onImageUpload: (file: File | null) => void
   imagePreview: string | null
 }
 
@@ -59,7 +59,8 @@ const ImageUploader: React.FC<ImageUploaderProps> = ({ onImageUpload, imagePrevi
               type="button"
               onClick={(e) => {
                 e.stopPropagation()
-                onImageUpload(new File([], ''))
+                // Pass null to parent component to indicate image removal
+                onImageUpload(null as any)
               }}
               className="absolute top-2 right-2 bg-white rounded-full p-1.5 shadow-sm hover:bg-slate-50 transition-colors focus:outline-none focus:ring-2 focus:ring-teal-500 focus:ring-offset-2"
               title="Remove image"

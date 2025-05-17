@@ -31,9 +31,16 @@ const io = new Server(server, {
 // Pass Socket.IO to the API router
 setSocketIO(io);
 
+// Import RateLimitService
+import RateLimitService from './src/rateLimit';
+
 // Set up Socket.IO connection
 io.on('connection', (socket) => {
   console.log('A client connected:', socket.id);
+  
+  // Send current rate limit status to newly connected client
+  const rateLimitService = RateLimitService.getInstance();
+  socket.emit('rateLimitStatus', rateLimitService.getStatus());
   
   socket.on('disconnect', () => {
     console.log('Client disconnected:', socket.id);

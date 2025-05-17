@@ -12,6 +12,13 @@ if (!geminiApiKey) {
 }
 
 /**
+ * Sleep function for implementing delays
+ * @param ms Milliseconds to sleep
+ * @returns Promise that resolves after specified milliseconds
+ */
+const sleep = (ms: number) => new Promise(resolve => setTimeout(resolve, ms));
+
+/**
  * Generates localization instructions using Google's Gemini API
  * @param imageBuffer Buffer containing the image
  * @param country Target country for localization
@@ -23,19 +30,24 @@ export async function generateLocalizationInstructions(
   country: string,
   progressCallback?: (message: string) => void
 ): Promise<string> {
-  try {
-    if (progressCallback) {
-      progressCallback('Initializing Gemini API...');
-    }
+  const MAX_RETRIES = 3;
+  let attempt = 0;
+  let lastError = null;
 
-    // Initialize Gemini API
-    const genAI = new GoogleGenAI({ apiKey: geminiApiKey });
+  while (attempt < MAX_RETRIES) {
+    try {
+      if (progressCallback) {
+        progressCallback(`Initializing Gemini API (attempt ${attempt + 1}/${MAX_RETRIES})...`);
+      }
 
-    // Convert buffer to base64 for Gemini API
-    const base64Image = imageBuffer.toString('base64');
+      // Initialize Gemini API
+      const genAI = new GoogleGenAI({ apiKey: geminiApiKey });
 
-    // Create prompt template
-    const promptTemplate = `
+      // Convert buffer to base64 for Gemini API
+      const base64Image = imageBuffer.toString('base64');
+
+      // Create prompt template
+      const promptTemplate = `
 The attached image is a successful advertisement, but it isn't currently targeted at your specific audience.
 
 Your task is to provide explicit, clear, and actionable instructions describing exactly how to visually adapt and localize the given advertisement image to specifically appeal to audiences in \`${country}\`. Your response must consist of specific image-editing instructions intended for direct execution by an image generation API—do not use vague or advisory language (e.g., avoid saying "consider" or "suggest"). Instead, always use direct, concrete commands (e.g., "Change," "Replace," "Add," "Translate," etc.).
@@ -79,62 +91,82 @@ In your response, provide explicit instructions covering the following elements 
 * The instructions must result in a fully localized advertisement image immediately ready for the \`${country}\` audience, with no ambiguity or additional clarification required.
 `;
 
-    if (progressCallback) {
-      progressCallback('Preparing image for analysis...');
-    }
-
-    // Set up timeout promise
-    const timeoutPromise = new Promise((_, reject) => {
-      setTimeout(() => reject(new Error('Request timed out')), 60000);
-    });
-
-    if (progressCallback) {
-      progressCallback('Sending request to Gemini AI...');
-    }
-
-    // Call Gemini API
-    const model = genAI.models.generateContent({
-      model: modelName,
-      contents: [
-        { 
-          role: "user", 
-          parts: [
-            { text: promptTemplate },
-            { inlineData: { mimeType: "image/jpeg", data: base64Image } }
-          ] 
-        }
-      ],
-      config: {
-        temperature: 0.7,
-        maxOutputTokens: 12000,
-        stopSequences: ['\n\n\n'],
-        thinkingConfig: {
-          thinkingBudget: 500,
-        }
+      if (progressCallback) {
+        progressCallback('Preparing image for analysis...');
       }
-    });
 
-    const generationResponse = await Promise.race([model, timeoutPromise]);
-    
-    if (progressCallback) {
-      progressCallback('Processing Gemini response...');
-    }
+      // Set up timeout promise
+      const timeoutPromise = new Promise((_, reject) => {
+        setTimeout(() => reject(new Error('Request timed out')), 60000);
+      });
 
-    // Extract response text - ensure generationResponse has the expected structure
-    if (generationResponse && typeof generationResponse === 'object' && 'text' in generationResponse) {
-      const responseText = generationResponse.text;
-      // Ensure the response text is a string
-      if (typeof responseText === 'string') {
-        return responseText;
+      if (progressCallback) {
+        progressCallback('Sending request to Gemini AI...');
       }
-      return String(responseText); // Convert to string if it's not already a string
-    } else {
-      throw new Error('Unexpected response format from Gemini API');
+
+      // Call Gemini API
+      const model = genAI.models.generateContent({
+        model: modelName,
+        contents: [
+          { 
+            role: "user", 
+            parts: [
+              { text: promptTemplate },
+              { inlineData: { mimeType: "image/jpeg", data: base64Image } }
+            ] 
+          }
+        ],
+        config: {
+          temperature: 0.7,
+          maxOutputTokens: 12000,
+          stopSequences: ['\n\n\n'],
+          thinkingConfig: {
+            thinkingBudget: 500,
+          }
+        }
+      });
+
+      const generationResponse = await Promise.race([model, timeoutPromise]);
+      
+      if (progressCallback) {
+        progressCallback('Processing Gemini response...');
+      }
+
+      // Extract response text - ensure generationResponse has the expected structure
+      if (generationResponse && typeof generationResponse === 'object' && 'text' in generationResponse) {
+        const responseText = generationResponse.text;
+        // Ensure the response text is a string
+        if (typeof responseText === 'string') {
+          return responseText;
+        }
+        return String(responseText); // Convert to string if it's not already a string
+      } else {
+        throw new Error('Unexpected response format from Gemini API');
+      }
+    } catch (error) {
+      attempt++;
+      lastError = error;
+      
+      // Log the error but don't throw it yet unless we've exhausted all retries
+      console.error(`Attempt ${attempt}/${MAX_RETRIES} failed:`, error);
+      
+      if (progressCallback) {
+        progressCallback(`Request failed (attempt ${attempt}/${MAX_RETRIES}). ${attempt < MAX_RETRIES ? 'Retrying...' : 'All attempts failed.'}`);
+      }
+      
+      // If we still have retries left, wait before trying again
+      if (attempt < MAX_RETRIES) {
+        // Exponential backoff: 2^attempt * 1000ms (1s, 2s, 4s)
+        const backoffTime = Math.pow(2, attempt) * 1000;
+        if (progressCallback) {
+          progressCallback(`Waiting ${backoffTime/1000} seconds before retrying...`);
+        }
+        await sleep(backoffTime);
+      }
     }
-  } catch (error) {
-    console.error('Error generating localization instructions:', error);
-    // Safely handle the error which could be of unknown type
-    const errorMessage = error instanceof Error ? error.message : String(error);
-    throw new Error(`Failed to generate localization instructions: ${errorMessage}`);
   }
+  
+  // If we've exhausted all retries, throw the last error
+  const errorMessage = lastError instanceof Error ? lastError.message : String(lastError);
+  throw new Error(`Failed to generate localization instructions after ${MAX_RETRIES} attempts: ${errorMessage}`);
 }

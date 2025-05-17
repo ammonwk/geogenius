@@ -6,6 +6,7 @@ import ProgressLog from './components/ProgressLog'
 import SampleAds from './components/SampleAds'
 import { io, Socket } from 'socket.io-client'
 import axios from 'axios'
+import toast, { Toaster } from 'react-hot-toast'
 
 interface RateLimitStatus {
   available: number;
@@ -30,9 +31,9 @@ function App() {
   const [socketConnected, setSocketConnected] = useState(false)
   const [activeTab, setActiveTab] = useState<'upload' | 'samples'>('upload')
   const [rateLimitStatus, setRateLimitStatus] = useState<RateLimitStatus>({
-    available: 5,
+    available: 20,
     used: 0,
-    max: 5,
+    max: 20,
     waitTimeMs: 0,
     canGenerate: true
   })
@@ -93,6 +94,9 @@ function App() {
         
         return updatedResults;
       });
+      
+      // Show toast notification for socket error
+      toast.error(`Error generating image for ${error.country}`);
     });
     
     socketIo.on('rateLimitStatus', (status: RateLimitStatus) => {
@@ -141,7 +145,14 @@ function App() {
     }
   }, []);
 
-  const handleImageUpload = useCallback((file: File) => {
+  const handleImageUpload = useCallback((file: File | null) => {
+    if (file === null) {
+      // Reset the state when null is passed (image removal)
+      setUploadedImage(null)
+      setImagePreview(null)
+      return
+    }
+    
     setUploadedImage(file)
     const reader = new FileReader()
     reader.onloadend = () => {
@@ -158,6 +169,8 @@ function App() {
         const file = new File([blob], 'sample-ad.jpg', { type: 'image/jpeg' })
         setUploadedImage(file)
         setImagePreview(sampleUrl)
+        // Switch to the upload tab to show the selected image
+        setActiveTab('upload')
       })
   }, [])
 
@@ -224,8 +237,15 @@ function App() {
         
         // Refresh rate limit status
         fetchRateLimitStatus()
-      } else {
-        setProgressMessages(prev => [...prev, 'Error occurred during localization process.'])
+      } else if (axios.isAxiosError(error)) {
+        const errorMessage = 'Error occurred during localization process. Max file size is 10MB. Please try again.';
+        setProgressMessages(prev => [...prev, errorMessage]);
+        toast.error(errorMessage);
+        
+        // Reset all pending results to error state
+        setResults(prev => prev.map(result => 
+          result.status === 'pending' ? { ...result, status: 'error' } : result
+        ));
       }
     } finally {
       setIsProcessing(false)
@@ -234,8 +254,22 @@ function App() {
 
   return (
     <div className="min-h-screen bg-gradient-to-br from-slate-50 via-white to-slate-50">
+      <Toaster 
+        position="top-right" 
+        toastOptions={{
+          duration: 5000,
+          error: {
+            style: {
+              background: '#FEF2F2',
+              color: '#B91C1C',
+              border: '1px solid #FEE2E2'
+            },
+            duration: 6000
+          }
+        }}
+      />
       {/* Header - Simplified and using teal color */}
-      <header className="px-6 py-4 bg-white border-b border-slate-100 shadow-sm">
+      <header className="px-6 pb-4 bg-white border-b border-slate-100 shadow-sm">
         <div className="max-w-7xl mx-auto flex items-center justify-between">
           <div className="flex items-center">
             <div className="text-teal-500 mr-3">
@@ -346,7 +380,7 @@ function App() {
 
                   {/* Right Part - This will wrap to a new line on small screens */}
                   <div className="w-full sm:w-auto text-right mt-1 sm:mt-0">
-                    <span>(MVP: OpenAI limits me to 5 images per minute)</span>
+                    <span>Go Pro for commercial use</span>
                     {waitTimeRemaining > 0 && (
                       // Add a left margin if on the same line as OpenAI text (sm screens and up)
                       // It will naturally be on a new line (block behavior) if OpenAI text is too long or on xs screens
@@ -372,7 +406,7 @@ function App() {
                           <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4"></circle>
                           <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
                         </svg>
-                        Processing...
+                        Processing... This may take a minute or two...
                       </span>
                     )
                     : !socketConnected 
@@ -490,7 +524,7 @@ function App() {
               <span className="text-sm text-slate-500">GeoGenius: AI-powered advertisement localization</span>
             </div>
             <div className="text-sm text-slate-500 flex items-center space-x-2">
-              <span>Prova 2025 Hackathon Submission by Ammon Kunzler</span>
+              <span>© 2025 Ammon Kunzler. Prova Hackathon Submission. All Rights Reserved.</span>
               <span>•</span>
               <a 
                 href="https://www.ammonkunzler.com" 

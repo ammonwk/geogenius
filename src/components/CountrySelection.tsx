@@ -72,11 +72,11 @@ const CountrySelection: React.FC<CountrySelectionProps> = ({
                 id={`country-${index}`}
                 value={selectedCountries[index]}
                 onChange={(e) => onCountryChange(index, e.target.value)}
-                className="block w-full py-2.5 pl-3 pr-10 text-base border-slate-200 focus:outline-none focus:ring-2 focus:ring-teal-500 focus:border-teal-500 sm:text-sm rounded-lg shadow-sm"
+                className="appearance-none block w-full py-2.5 pl-3 pr-10 text-base border-slate-200 focus:outline-none focus:ring-2 focus:ring-teal-500 focus:border-teal-500 sm:text-sm rounded-lg shadow-sm"
               >
                 {countries.map((country) => (
                   <option key={country} value={country}>
-                    {getCountryFlag(country)} {country}
+                    {country}
                   </option>
                 ))}
               </select>

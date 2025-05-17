@@ -37,7 +37,14 @@ if (!fs.existsSync(uploadsDir)) {
 // Add a rate limit status endpoint
 router.get('/rate-limit-status', (req, res) => {
   const rateLimitService = RateLimitService.getInstance();
-  return res.json(rateLimitService.getStatus());
+  const status = rateLimitService.getStatus();
+  
+  // Broadcast the status to all connected clients
+  if (io) {
+    io.emit('rateLimitStatus', status);
+  }
+  
+  return res.json(status);
 });
 
 // API endpoint to localize advertisement
@@ -88,8 +95,9 @@ router.post('/localize', upload.single('image'), async (req: MulterRequest, res)
 
     // Send rate limit status update
     const emitRateLimitStatus = () => {
-      if (socketId && io) {
-        io.to(socketId).emit('rateLimitStatus', rateLimitService.getStatus());
+      if (io) {
+        // Broadcast rate limit status to all connected clients
+        io.emit('rateLimitStatus', rateLimitService.getStatus());
       }
     };
 

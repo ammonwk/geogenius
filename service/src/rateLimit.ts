@@ -2,7 +2,7 @@
  * Rate Limiting Service - Tracks image generation usage and enforces limits
  * 
  * This service implements a sliding window approach to track image generations 
- * over time and enforce the 5 generations per minute limit.
+ * over time and enforce the 20 generations per minute limit.
  */
 
 // Interface for generation timestamp entry
@@ -12,7 +12,7 @@ interface GenerationEntry {
 
 class RateLimitService {
   private static instance: RateLimitService;
-  private readonly MAX_GENERATIONS_PER_MINUTE = 5;
+  private readonly MAX_GENERATIONS_PER_MINUTE = 20;
   private readonly MINUTE_IN_MS = 60 * 1000;
   private generations: GenerationEntry[] = [];
 

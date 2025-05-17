@@ -42,7 +42,7 @@ const ProgressLog: React.FC<ProgressLogProps> = ({
             index === messages.length - 1 && isProcessing
               ? 'bg-teal-50 border border-teal-100 text-teal-800 shadow-sm'
               : message.toLowerCase().includes('error')
-                ? 'bg-red-50 border border-red-100 text-red-700'
+                ? 'bg-red-50 border border-red-300 text-red-700 font-medium shadow-sm'
                 : message.toLowerCase().includes('success') || message.toLowerCase().includes('completed')
                   ? 'bg-teal-50 border border-teal-100 text-teal-700'
                   : 'bg-white border border-slate-100 text-slate-700'
